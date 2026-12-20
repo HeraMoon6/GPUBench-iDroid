@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Build IPA
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Check Metal compiler
+        run: |
+          if ! xcrun -sdk iphoneos metal -v -E -x metal /dev/null >/dev/null 2>&1; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+      - run: bash build_ipa.sh
+      - run: python3 verify.py GPUBench.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GPUBench-ipa
+          path: GPUBench.ipa
+          if-no-files-found: error
